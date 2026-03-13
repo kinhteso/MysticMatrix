@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lịch sử xem bài - Tư Vấn Tương Lai</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .main { padding:6rem 0 3rem; }
+    .filter-row { display:flex; gap:0.75rem; flex-wrap:wrap; margin-bottom:2rem; }
+    .filter-btn { padding:0.4rem 1.25rem; border-radius:50px; cursor:pointer;
+      border:1px solid var(--border); background:transparent; color:var(--text-muted);
+      font-size:0.85rem; transition:var(--transition); }
+    .filter-btn.active,.filter-btn:hover { background:var(--primary); border-color:var(--primary); color:#fff; }
+    .reading-card {
+      background:var(--bg-glass); border:1px solid var(--border);
+      border-radius:var(--radius); padding:1.5rem; margin-bottom:1rem;
+      transition:var(--transition); cursor:pointer;
+    }
+    .reading-card:hover { border-color:var(--primary-light); box-shadow:var(--shadow); }
+    .reading-header { display:flex; align-items:center; gap:1rem; flex-wrap:wrap; margin-bottom:1rem; }
+    .reading-header .icon { font-size:2rem; }
+    .reading-header .meta { flex:1; }
+    .reading-header .meta strong { font-size:1rem; }
+    .reading-header .meta p { color:var(--text-muted); font-size:0.82rem; }
+    .reading-header .token-cost { text-align:right; font-size:0.85rem; color:var(--danger); }
+    .cards-preview { display:flex; gap:0.5rem; flex-wrap:wrap; }
+    .card-preview-chip {
+      background:rgba(124,58,237,0.15); border:1px solid var(--border);
+      border-radius:6px; padding:0.3rem 0.75rem; font-size:0.78rem;
+      display:inline-flex; align-items:center; gap:0.35rem;
+    }
+    .expand-btn { background:none; border:none; color:var(--primary-light);
+      cursor:pointer; font-size:0.82rem; margin-top:0.5rem; }
+    .detail-collapse { display:none; margin-top:1rem; }
+    .detail-collapse.open { display:block; }
+  </style>
+</head>
+<body>
+  <div class="stars"></div>
+  <nav class="navbar">
+    <div class="container navbar-inner">
+      <a href="/" class="navbar-brand">✨ Tư Vấn Tương Lai</a>
+      <div class="navbar-nav">
+        <a href="/pages/dashboard.html" class="nav-link">🏠 Dashboard</a>
+        <span class="token-display" id="navTokenBadge">🪙 ...</span>
+        <button onclick="removeToken();location.href='/'" class="btn btn-ghost btn-sm">Đăng xuất</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="main">
+    <div class="container">
+      <div class="page-header">
+        <h1>📜 Lịch Sử Xem Bài</h1>
+        <p>Xem lại toàn bộ hành trình khám phá tâm linh của bạn</p>
+      </div>
+      <div class="filter-row">
+        <button class="filter-btn active" onclick="filterType('')">Tất cả</button>
+        <button class="filter-btn" onclick="filterType('tarot')">🃏 Tarot</button>
+        <button class="filter-btn" onclick="filterType('astrology')">⭐ Chiêm tinh</button>
+        <button class="filter-btn" onclick="filterType('numerology')">🔢 Thần số học</button>
+      </div>
+      <div id="historyList"><div class="spinner"></div></div>
+      <div id="pagination" class="pagination"></div>
+    </div>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script>
+    createStars(35);
+    if (!requireAuth()) throw new Error();
+    loadUserToNav();
+
+    let currentPage = 1, currentType = '';
+    const ICONS = { tarot:'🃏', astrology:'⭐', numerology:'🔢' };
+    const NAMES = { tarot:'Bài Tarot', astrology:'Chiêm Tinh', numerology:'Thần Số Học' };
+
+    function filterType(t) {
+      currentType = t; currentPage = 1;
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      event.target.classList.add('active');
+      loadHistory();
+    }
+
+    async function loadHistory() {
+      document.getElementById('historyList').innerHTML = '<div class="spinner"></div>';
+      try {
+        const { items, total, page, page_size } = await api.readingHistory(currentPage, currentType||null);
+        if (!items.length) {
+          document.getElementById('historyList').innerHTML =
+            '<p class="text-center text-muted" style="padding:3rem">Chưa có lịch sử nào.</p>';
+          document.getElementById('pagination').innerHTML = '';
+          return;
+        }
+        document.getElementById('historyList').innerHTML = items.map((r,i) => {
+          const cards = r.result_data?.cards || [];
+          const zodiac = r.result_data?.zodiac;
+          const num = r.result_data?.life_path_number;
+          let preview = '';
+          if (cards.length) preview = `<div class="cards-preview">${cards.slice(0,3).map(c=>`<span class="card-preview-chip">${c.image_emoji||'🃏'} ${c.name_vi}</span>`).join('')}${cards.length>3?`<span class="card-preview-chip">+${cards.length-3}</span>`:''}</div>`;
+          if (zodiac) preview = `<span class="badge badge-purple">${zodiac.symbol} ${zodiac.name_vi}</span>`;
+          if (num) preview = `<span class="badge badge-yellow">Số chủ đạo: ${num}</span>`;
+          return `
+          <div class="reading-card">
+            <div class="reading-header">
+              <div class="icon">${ICONS[r.reading_type]||'🔮'}</div>
+              <div class="meta">
+                <strong>${NAMES[r.reading_type]||r.reading_type} ${r.ai_generated?'<span class="badge badge-green" style="font-size:0.7rem;margin-left:0.4rem">AI</span>':''}</strong>
+                <p>${new Date(r.created_at).toLocaleString('vi-VN')} · ${r.reading_subtype||''}</p>
+              </div>
+              <div class="token-cost">-${r.tokens_spent} 🪙</div>
+            </div>
+            ${preview}
+          </div>`;
+        }).join('');
+
+        const totalPages = Math.ceil(total / page_size);
+        let pag = '';
+        if (currentPage > 1) pag += `<button onclick="goPage(${currentPage-1})">◀</button>`;
+        for (let p = Math.max(1,currentPage-2); p <= Math.min(totalPages,currentPage+2); p++) {
+          pag += `<button class="${p===currentPage?'active':''}" onclick="goPage(${p})">${p}</button>`;
+        }
+        if (currentPage < totalPages) pag += `<button onclick="goPage(${currentPage+1})">▶</button>`;
+        document.getElementById('pagination').innerHTML = pag;
+      } catch (e) {
+        document.getElementById('historyList').innerHTML = `<p class="text-muted text-center">Lỗi tải dữ liệu: ${e.message}</p>`;
+      }
+    }
+
+    function goPage(p) { currentPage = p; loadHistory(); window.scrollTo(0,0); }
+    loadHistory();
+  </script>
+</body>
+</html>

@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Thần Số Học - Tư Vấn Tương Lai</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .main { padding:6rem 0 3rem; }
+    .calc-form { max-width:500px; margin:0 auto 2rem; }
+    .numbers-showcase { display:flex; gap:0.75rem; flex-wrap:wrap; justify-content:center; margin:2rem 0; }
+    .num-chip {
+      width:52px; height:52px; border-radius:50%;
+      background:linear-gradient(135deg,rgba(124,58,237,0.3),rgba(14,165,233,0.2));
+      border:1px solid var(--border);
+      display:flex; align-items:center; justify-content:center;
+      font-family:'Cinzel',serif; font-size:1rem; cursor:pointer;
+      transition:var(--transition);
+    }
+    .num-chip:hover { border-color:var(--primary-light); background:rgba(124,58,237,0.5); transform:scale(1.1); }
+    .num-chip.master { border-color:var(--accent); color:var(--accent); }
+    .result-numbers { display:flex; gap:2rem; justify-content:center; flex-wrap:wrap; margin:2rem 0; }
+    .num-circle {
+      width:100px; height:100px; border-radius:50%;
+      background:linear-gradient(135deg,var(--primary),var(--secondary));
+      display:flex; align-items:center; justify-content:center;
+      font-family:'Cinzel',serif; font-size:2.5rem; font-weight:700;
+      box-shadow:0 0 30px rgba(124,58,237,0.5);
+      flex-direction:column;
+    }
+    .num-circle small { font-size:0.6rem; font-family:'Inter',sans-serif; margin-top:0.25rem; opacity:0.8; }
+    .meaning-card { margin-bottom:1.5rem; }
+    .ai-text { background:rgba(124,58,237,0.08); border:1px solid var(--primary);
+      border-radius:var(--radius); padding:1.5rem; white-space:pre-wrap; line-height:1.8; }
+  </style>
+</head>
+<body>
+  <div class="stars"></div>
+  <nav class="navbar">
+    <div class="container navbar-inner">
+      <a href="/" class="navbar-brand">✨ Tư Vấn Tương Lai</a>
+      <div class="navbar-nav">
+        <a href="/pages/dashboard.html" class="nav-link">🏠 Dashboard</a>
+        <span class="token-display" id="navTokenBadge">🪙 ...</span>
+        <button onclick="removeToken();location.href='/'" class="btn btn-ghost btn-sm">Đăng xuất</button>
+      </div>
+    </div>
+  </nav>
+  <main class="main">
+    <div class="container">
+      <div class="page-header">
+        <h1>🔢 Thần Số Học</h1>
+        <p>Giải mã ngôn ngữ bí ẩn của vũ trụ qua những con số định mệnh</p>
+      </div>
+
+      <!-- Numbers display -->
+      <div id="numbersArea">
+        <p class="text-center text-muted mb-2">Mỗi con số mang ý nghĩa vũ trụ riêng</p>
+        <div id="numChips" class="numbers-showcase"><div class="spinner"></div></div>
+      </div>
+
+      <div id="alertArea"></div>
+
+      <!-- Calc form -->
+      <div class="calc-form glass-card">
+        <h3 class="mb-2 text-center">Tính số vũ trụ của bạn</h3>
+        <div class="form-group">
+          <label>Họ và tên đầy đủ</label>
+          <input type="text" id="fullName" placeholder="Nguyễn Văn An">
+        </div>
+        <div class="form-group">
+          <label>Ngày sinh</label>
+          <input type="date" id="birthdate">
+        </div>
+        <button class="btn btn-primary w-full" id="btnCalc" onclick="calculate()">
+          🔢 Tính số vũ trụ (10🪙)
+        </button>
+      </div>
+
+      <!-- Result -->
+      <div id="resultArea" class="hidden"></div>
+    </div>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script>
+    createStars(40);
+    if (!requireAuth()) throw new Error();
+    loadUserToNav();
+
+    async function loadMeanings() {
+      try {
+        const items = await api.numerologyMeanings();
+        document.getElementById('numChips').innerHTML = items.map(m => `
+          <div class="num-chip ${m.is_master_number?'master':''}" title="${m.name}">${m.number}</div>
+        `).join('');
+      } catch {}
+    }
+
+    async function calculate() {
+      const fullName = document.getElementById('fullName').value.trim();
+      const birthdate = document.getElementById('birthdate').value;
+      if (!fullName || !birthdate) { showAlert('alertArea','Vui lòng nhập đầy đủ họ tên và ngày sinh'); return; }
+      const btn = document.getElementById('btnCalc');
+      btn.disabled = true; btn.textContent = '⏳ Đang tính...';
+      document.getElementById('resultArea').classList.add('hidden');
+      try {
+        const res = await api.numerologyCalc({ full_name: fullName, birthdate });
+        renderResult(res.result_data);
+        loadUserToNav();
+      } catch (e) {
+        showAlert('alertArea', e.message);
+      }
+      btn.disabled = false; btn.textContent = '🔢 Tính số vũ trụ (10🪙)';
+    }
+
+    function renderResult(data) {
+      const lp = data.life_path_meaning;
+      const ex = data.expression_meaning;
+      const el = document.getElementById('resultArea');
+      el.classList.remove('hidden');
+      el.innerHTML = `
+        <div class="result-card mt-4">
+          <h2 class="text-center mb-2">Kết quả cho <span class="text-primary">${data.full_name}</span></h2>
+          <p class="text-center text-muted mb-3">Ngày sinh: ${data.birthdate}</p>
+          <div class="result-numbers">
+            <div style="text-align:center">
+              <div class="num-circle">${data.life_path_number}<small>Chủ Đạo</small></div>
+              <p class="mt-2 text-muted" style="font-size:0.85rem">Số Chủ Đạo</p>
+            </div>
+            <div style="text-align:center">
+              <div class="num-circle" style="background:linear-gradient(135deg,#0ea5e9,#6366f1)">${data.expression_number}<small>Biểu Đạt</small></div>
+              <p class="mt-2 text-muted" style="font-size:0.85rem">Số Biểu Đạt</p>
+            </div>
+          </div>
+          ${lp ? `
+          <div class="glass-card meaning-card">
+            <h3>🌟 Số Chủ Đạo ${lp.number} – ${lp.name}</h3>
+            <p class="mt-2" style="line-height:1.8">${lp.meaning}</p>
+            ${lp.strengths?`<p class="mt-2"><strong class="text-success">💪 Điểm mạnh:</strong> ${lp.strengths}</p>`:''}
+            ${lp.challenges?`<p class="mt-1"><strong class="text-warning">⚠️ Thử thách:</strong> ${lp.challenges}</p>`:''}
+            ${lp.career_advice?`<p class="mt-1"><strong class="text-primary">💼 Nghề nghiệp:</strong> ${lp.career_advice}</p>`:''}
+            ${lp.love_advice?`<p class="mt-1"><strong style="color:#f472b6">💕 Tình yêu:</strong> ${lp.love_advice}</p>`:''}
+          </div>` : ''}
+          ${ex ? `
+          <div class="glass-card meaning-card">
+            <h3>✨ Số Biểu Đạt ${ex.number} – ${ex.name}</h3>
+            <p class="mt-2" style="line-height:1.8">${ex.meaning}</p>
+          </div>` : ''}
+          ${data.ai_interpretation ? `
+          <div>
+            <h3 class="mb-2">🤖 Phân tích AI</h3>
+            <div class="ai-text">${data.ai_interpretation}</div>
+          </div>` : ''}
+        </div>
+      `;
+      el.scrollIntoView({behavior:'smooth', block:'start'});
+    }
+
+    loadMeanings();
+  </script>
+</body>
+</html>

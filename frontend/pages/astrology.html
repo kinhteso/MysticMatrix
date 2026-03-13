@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chiêm Tinh - Tư Vấn Tương Lai</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .main { padding:6rem 0 3rem; }
+    .zodiac-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:1rem; margin-bottom:2rem; }
+    .zodiac-btn {
+      padding:1rem 0.75rem; border-radius:var(--radius-sm); cursor:pointer;
+      border:1px solid var(--border); background:var(--bg-glass);
+      text-align:center; transition:var(--transition);
+    }
+    .zodiac-btn:hover,.zodiac-btn.selected { border-color:var(--primary-light); background:rgba(124,58,237,0.15); }
+    .zodiac-btn .sym { font-size:1.75rem; }
+    .zodiac-btn .name { font-size:0.8rem; margin-top:0.35rem; color:var(--text-muted); }
+    .predict-form { max-width:480px; margin:0 auto 2rem; }
+    .result-cols { display:grid; grid-template-columns:1fr 1fr; gap:1.5rem; }
+    @media(max-width:640px) { .result-cols { grid-template-columns:1fr; } }
+    .info-block { background:var(--bg-glass); border:1px solid var(--border); border-radius:var(--radius-sm); padding:1.25rem; }
+    .info-block h4 { margin-bottom:0.6rem; color:var(--primary-light); font-size:0.95rem; }
+    .info-block p { color:var(--text-muted); font-size:0.88rem; line-height:1.7; }
+    .ai-text { background:rgba(124,58,237,0.08); border:1px solid var(--primary);
+      border-radius:var(--radius); padding:1.5rem; white-space:pre-wrap; line-height:1.8; font-size:0.93rem; }
+  </style>
+</head>
+<body>
+  <div class="stars"></div>
+  <nav class="navbar">
+    <div class="container navbar-inner">
+      <a href="/" class="navbar-brand">✨ Tư Vấn Tương Lai</a>
+      <div class="navbar-nav">
+        <a href="/pages/dashboard.html" class="nav-link">🏠 Dashboard</a>
+        <span class="token-display" id="navTokenBadge">🪙 ...</span>
+        <button onclick="removeToken();location.href='/'" class="btn btn-ghost btn-sm">Đăng xuất</button>
+      </div>
+    </div>
+  </nav>
+  <main class="main">
+    <div class="container">
+      <div class="page-header">
+        <h1>⭐ Chiêm Tinh Học</h1>
+        <p>Khám phá bí ẩn ẩn chứa trong vì sao và vận mệnh cung hoàng đạo của bạn</p>
+      </div>
+      <div id="alertArea"></div>
+
+      <!-- Zodiac picker -->
+      <h3 class="mb-2">Chọn cung hoàng đạo hoặc nhập ngày sinh</h3>
+      <div id="zodiacGrid" class="zodiac-grid"><div class="spinner"></div></div>
+
+      <!-- Predict form -->
+      <div class="predict-form glass-card">
+        <div class="form-group">
+          <label>Ngày sinh của bạn</label>
+          <input type="date" id="birthdate" required>
+        </div>
+        <div class="form-group">
+          <label>Câu hỏi (tùy chọn)</label>
+          <input type="text" id="question" placeholder="VD: Tình duyên năm nay của tôi?">
+        </div>
+        <button class="btn btn-primary w-full" id="btnPredict" onclick="predict()">
+          ⭐ Xem chiêm tinh (15🪙)
+        </button>
+      </div>
+
+      <!-- Result -->
+      <div id="resultArea" class="hidden"></div>
+    </div>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script>
+    createStars(40);
+    if (!requireAuth()) throw new Error();
+    loadUserToNav();
+
+    let signs = [];
+
+    async function loadSigns() {
+      try {
+        signs = await api.zodiacSigns();
+        document.getElementById('zodiacGrid').innerHTML = signs.map(s => `
+          <div class="zodiac-btn" onclick="selectSign('${s.name_vi}', '${s.date_range}')" data-name="${s.name_vi}">
+            <div class="sym">${s.symbol}</div>
+            <div class="name">${s.name_vi}<br><small>${s.date_range}</small></div>
+          </div>
+        `).join('');
+      } catch {}
+    }
+
+    function selectSign(name, dateRange) {
+      document.querySelectorAll('.zodiac-btn').forEach(b => b.classList.remove('selected'));
+      document.querySelector(`[data-name="${name}"]`)?.classList.add('selected');
+    }
+
+    // Auto-fill birthdate from selected sign (just UI hint; actual calc is backend)
+    async function predict() {
+      const birthdate = document.getElementById('birthdate').value;
+      if (!birthdate) { showAlert('alertArea', 'Vui lòng nhập ngày sinh'); return; }
+      const btn = document.getElementById('btnPredict');
+      btn.disabled = true; btn.textContent = '⏳ Đang phân tích...';
+      document.getElementById('resultArea').classList.add('hidden');
+      try {
+        const res = await api.astrologyPredict({
+          birthdate,
+          question: document.getElementById('question').value || null,
+        });
+        renderResult(res.result_data);
+        loadUserToNav();
+      } catch (e) {
+        showAlert('alertArea', e.message);
+      }
+      btn.disabled = false; btn.textContent = '⭐ Xem chiêm tinh (15🪙)';
+    }
+
+    function renderResult(data) {
+      const z = data.zodiac;
+      const el = document.getElementById('resultArea');
+      el.classList.remove('hidden');
+      el.innerHTML = `
+        <div class="result-card mt-4">
+          <h2 style="text-align:center;margin-bottom:0.5rem">${z.symbol} ${z.name_vi} (${z.name_en})</h2>
+          <p style="text-align:center;color:var(--text-muted);margin-bottom:2rem">${z.date_range} · Nguyên tố: ${z.element} · Hành tinh: ${z.ruling_planet}</p>
+          <div class="result-cols">
+            <div class="info-block"><h4>🌟 Tính cách</h4><p>${z.personality}</p></div>
+            <div class="info-block"><h4>💪 Điểm mạnh</h4><p>${z.strengths||'--'}</p></div>
+            <div class="info-block"><h4>⚠️ Điểm yếu</h4><p>${z.weaknesses||'--'}</p></div>
+            <div class="info-block"><h4>💕 Tương hợp tình yêu</h4><p>${z.love_compatibility||'--'}</p></div>
+            <div class="info-block"><h4>📅 Dự đoán tuần này</h4><p>${z.weekly_prediction||'--'}</p></div>
+            <div class="info-block"><h4>🗓️ Dự đoán tháng này</h4><p>${z.monthly_prediction||'--'}</p></div>
+          </div>
+          <div style="text-align:center;margin-top:1.5rem">
+            <span class="badge badge-yellow">🍀 Con số may mắn: ${z.lucky_number}</span>
+            <span class="badge badge-purple ml-1" style="margin-left:0.5rem">🎨 Màu may mắn: ${z.lucky_color}</span>
+          </div>
+          ${data.ai_interpretation ? `<div class="mt-4"><div class="ai-text">${data.ai_interpretation}</div></div>` : ''}
+        </div>
+      `;
+      el.scrollIntoView({behavior:'smooth', block:'start'});
+    }
+
+    loadSigns();
+  </script>
+</body>
+</html>

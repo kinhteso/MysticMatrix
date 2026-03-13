@@ -1,0 +1,41 @@
+# docker-compose.dev.yml
+# Chỉ chạy PostgreSQL + Redis cho môi trường DEV local
+# Backend và Frontend sẽ chạy trực tiếp bằng npm run dev
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: tuvan_postgres_dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: tuvan_db
+      POSTGRES_USER: tuvan_user
+      POSTGRES_PASSWORD: tuvan_pass_2024
+    volumes:
+      - postgres_dev_data:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tuvan_user -d tuvan_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: tuvan_redis_dev
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_dev_data:/data
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_dev_data:
+  redis_dev_data:

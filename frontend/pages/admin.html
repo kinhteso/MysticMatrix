@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Panel - Tư Vấn Tương Lai</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    body { display:flex; flex-direction:column; }
+    .admin-layout { display:grid; grid-template-columns:230px 1fr; min-height:100vh; padding-top:64px; }
+    .admin-sidebar { background:var(--bg-card); border-right:1px solid var(--border); padding:1.5rem; }
+    .admin-sidebar h2 { font-size:1rem; margin-bottom:1.25rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em; }
+    .admin-nav a { display:flex; align-items:center; gap:0.6rem; padding:0.65rem 0.9rem;
+      border-radius:var(--radius-sm); color:var(--text-muted); font-size:0.875rem;
+      transition:var(--transition); margin-bottom:0.2rem; }
+    .admin-nav a:hover, .admin-nav a.active { background:var(--bg-glass); color:var(--primary-light); }
+    .admin-content { padding:2rem; overflow-y:auto; }
+    .tab-panel { display:none; }
+    .tab-panel.active { display:block; }
+    .stat-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:1.25rem; margin-bottom:2rem; }
+    .stat-box { background:var(--bg-glass); border:1px solid var(--border); border-radius:var(--radius); padding:1.5rem; text-align:center; }
+    .stat-box .value { font-family:'Cinzel',serif; font-size:2.5rem; color:var(--primary-light); }
+    .stat-box .label { font-size:0.8rem; color:var(--text-muted); margin-top:0.25rem; }
+    .config-row { display:flex; align-items:center; gap:1rem; padding:0.9rem; border-radius:var(--radius-sm);
+      border:1px solid var(--border); background:var(--bg-glass); margin-bottom:0.5rem; }
+    .config-row .key { font-family:monospace; font-size:0.85rem; color:var(--primary-light); width:200px; flex-shrink:0; }
+    .config-row input { flex:1; }
+    .user-row { padding:0.75rem 1rem; border-radius:var(--radius-sm); border:1px solid var(--border);
+      background:var(--bg-glass); margin-bottom:0.5rem; display:flex; align-items:center; gap:1rem; flex-wrap:wrap; }
+    .grant-form { display:flex; gap:0.5rem; align-items:center; }
+    .grant-form input { width:100px; }
+    @media(max-width:768px) { .admin-layout { grid-template-columns:1fr; } .admin-sidebar { display:none; } }
+  </style>
+</head>
+<body>
+  <div class="stars"></div>
+  <nav class="navbar">
+    <div class="container navbar-inner">
+      <a href="/" class="navbar-brand">✨ Tư Vấn Tương Lai</a>
+      <div class="navbar-nav">
+        <span class="badge badge-red">⚙️ Admin</span>
+        <a href="/pages/dashboard.html" class="nav-link">Dashboard</a>
+        <button onclick="removeToken();location.href='/'" class="btn btn-ghost btn-sm">Đăng xuất</button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="admin-layout">
+    <div class="admin-sidebar">
+      <h2>Admin Panel</h2>
+      <nav class="admin-nav">
+        <a href="#" class="active" onclick="switchTab('stats')">📊 Thống kê</a>
+        <a href="#" onclick="switchTab('users')">👥 Người dùng</a>
+        <a href="#" onclick="switchTab('config')">⚙️ Cấu hình AI</a>
+      </nav>
+    </div>
+
+    <div class="admin-content">
+      <div id="alertArea"></div>
+
+      <!-- Stats tab -->
+      <div class="tab-panel active" id="tab-stats">
+        <h2 class="mb-3">📊 Thống kê tổng quan</h2>
+        <div class="stat-grid" id="statsGrid"><div class="spinner"></div></div>
+      </div>
+
+      <!-- Users tab -->
+      <div class="tab-panel" id="tab-users">
+        <h2 class="mb-3">👥 Quản lý người dùng</h2>
+        <div id="usersList"><div class="spinner"></div></div>
+      </div>
+
+      <!-- Config tab -->
+      <div class="tab-panel" id="tab-config">
+        <h2 class="mb-3">⚙️ Cấu hình hệ thống</h2>
+        <p class="text-muted mb-3">Thay đổi cấu hình AI và các tùy chọn hệ thống. Nhấn Save sau khi chỉnh sửa mỗi mục.</p>
+        <div id="configList"><div class="spinner"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script>
+    createStars(30);
+    if (!requireAuth()) throw new Error();
+    if (!requireAdmin()) throw new Error();
+
+    function switchTab(name) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.admin-nav a').forEach(a => a.classList.remove('active'));
+      document.getElementById('tab-'+name).classList.add('active');
+      event.target.classList.add('active');
+      if (name==='stats') loadStats();
+      if (name==='users') loadUsers();
+      if (name==='config') loadConfig();
+    }
+
+    async function loadStats() {
+      try {
+        const s = await api.adminStats();
+        document.getElementById('statsGrid').innerHTML = `
+          <div class="stat-box"><div class="value">${s.total_users}</div><div class="label">Tổng người dùng</div></div>
+          <div class="stat-box"><div class="value">${s.active_users}</div><div class="label">Đang hoạt động</div></div>
+          <div class="stat-box"><div class="value">${s.total_readings.toLocaleString()}</div><div class="label">Lượt xem bài</div></div>
+          <div class="stat-box"><div class="value">${(s.total_tokens_issued/1000).toFixed(1)}K</div><div class="label">Token đã phát hành</div></div>
+        `;
+      } catch(e) { showAlert('alertArea',e.message); }
+    }
+
+    async function loadUsers() {
+      try {
+        const users = await api.adminUsers();
+        document.getElementById('usersList').innerHTML = users.map(u => `
+          <div class="user-row">
+            <div style="flex:1">
+              <strong>${u.username}</strong> <span class="badge ${u.role==='admin'?'badge-red':'badge-purple'}">${u.role}</span>
+              ${u.is_active ? '<span class="badge badge-green">Active</span>' : '<span class="badge badge-red">Blocked</span>'}
+              <br><small class="text-muted">${u.email} · 🪙 ${u.token_balance.toLocaleString()}</small>
+            </div>
+            <div class="grant-form">
+              <input type="number" id="grant_${u.id}" placeholder="Số token" min="1" class="btn-sm" style="padding:0.4rem 0.6rem;border-radius:8px">
+              <button class="btn btn-outline btn-sm" onclick="grantTokens(${u.id})">+ Token</button>
+              <button class="btn btn-sm ${u.is_active?'btn-danger':''}" onclick="toggleUser(${u.id},${u.is_active})">
+                ${u.is_active?'🔒 Khoá':'🔓 Mở'}
+              </button>
+            </div>
+          </div>
+        `).join('');
+      } catch(e) { showAlert('alertArea',e.message); }
+    }
+
+    async function grantTokens(userId) {
+      const amt = +document.getElementById('grant_'+userId).value;
+      if (!amt || amt < 1) { showAlert('alertArea','Vui lòng nhập số token hợp lệ'); return; }
+      try {
+        await api.adminGrantTokens(userId, { amount: amt, reason: 'Admin cấp thủ công' });
+        showAlert('alertArea', `Đã cấp ${amt} token thành công`, 'success');
+        loadUsers();
+      } catch(e) { showAlert('alertArea',e.message); }
+    }
+
+    async function toggleUser(userId, isActive) {
+      try {
+        await api.adminUpdateUser(userId, { is_active: !isActive });
+        loadUsers();
+      } catch(e) { showAlert('alertArea',e.message); }
+    }
+
+    async function loadConfig() {
+      try {
+        const configs = await api.adminGetConfig();
+        document.getElementById('configList').innerHTML = configs.map(c => `
+          <div class="config-row">
+            <div class="key" title="${c.description||''}">${c.key}</div>
+            <input type="${c.config_type==='secret'?'password':'text'}" id="cfg_${c.key}"
+              value="${c.value||''}" placeholder="${c.description||c.key}">
+            <button class="btn btn-outline btn-sm" onclick="saveConfig('${c.key}')">Save</button>
+          </div>
+        `).join('');
+      } catch(e) { showAlert('alertArea',e.message); }
+    }
+
+    async function saveConfig(key) {
+      const val = document.getElementById('cfg_'+key).value;
+      try {
+        await api.adminSetConfig(key, val);
+        showAlert('alertArea', `Đã lưu config "${key}"`, 'success');
+      } catch(e) { showAlert('alertArea',e.message); }
+    }
+
+    // Load default tab
+    loadStats();
+  </script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+venv/
+env/
+.env/
+.venv/
+
+# Env files (KHÔNG commit keys!)
+.env
+.env.local
+.env.production
+backend/.env.local
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Docker volumes (nếu mount local)
+postgres_data/
+redis_data/
+
+# Node
+node_modules/
+.npm/
+
+# Vercel
+.vercel/

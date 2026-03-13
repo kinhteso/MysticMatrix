@@ -1,0 +1,17 @@
+{
+  "name": "tu-van-tuong-lai",
+  "version": "1.0.0",
+  "description": "Tư Vấn Tương Lai - Spiritual Consulting Platform",
+  "scripts": {
+    "dev":        "python dev.py",
+    "seed":       "cd backend && set PYTHONUTF8=1 && python seed_data.py",
+    "web":        "python -m http.server 5500 --directory frontend",
+    "dev:db":     "docker compose -f docker-compose.dev.yml up",
+    "dev:api":    "cd backend && uvicorn main:app --reload --port 8000",
+    "stop:db":    "docker compose -f docker-compose.dev.yml down",
+    "logs:db":    "docker compose -f docker-compose.dev.yml logs -f"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}

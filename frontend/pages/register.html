@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Đăng ký - Tư Vấn Tương Lai</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    body { display:flex; align-items:center; justify-content:center; min-height:100vh; }
+    .auth-box { width:100%; max-width:460px; padding:1rem; }
+    .auth-card { padding:2.5rem; }
+    .auth-logo { text-align:center; margin-bottom:2rem; }
+    .auth-logo a { font-family:'Cinzel',serif; font-size:1.5rem;
+      background:linear-gradient(135deg,var(--primary-light),var(--secondary));
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+    .auth-logo p { color:var(--text-muted); font-size:0.85rem; margin-top:0.35rem; }
+    .auth-card h2 { text-align:center; margin-bottom:0.5rem; font-size:1.5rem; }
+    .promo-box {
+      background:rgba(245,158,11,0.1); border:1px solid rgba(245,158,11,0.25);
+      border-radius:var(--radius-sm); padding:0.85rem 1rem;
+      text-align:center; margin-bottom:1.5rem;
+      font-size:0.875rem; color:#fcd34d;
+    }
+    .auth-footer { text-align:center; margin-top:1.25rem; font-size:0.875rem; color:var(--text-muted); }
+  </style>
+</head>
+<body>
+  <div class="stars"></div>
+  <div class="auth-box">
+    <div class="auth-logo">
+      <a href="/">✨ Tư Vấn Tương Lai</a>
+      <p>Khám phá vận mệnh của bạn</p>
+    </div>
+    <div class="glass-card auth-card">
+      <h2>Tạo Tài Khoản</h2>
+      <div class="promo-box">🎁 Đăng ký ngay nhận <strong>100 token miễn phí</strong>!</div>
+      <div id="alertArea"></div>
+      <form id="registerForm">
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input type="email" id="email" placeholder="your@email.com" required>
+        </div>
+        <div class="form-group">
+          <label for="username">Username</label>
+          <input type="text" id="username" placeholder="Tên hiển thị (tối thiểu 3 ký tự)" required minlength="3">
+        </div>
+        <div class="form-group">
+          <label for="password">Mật khẩu</label>
+          <input type="password" id="password" placeholder="Tối thiểu 6 ký tự" required minlength="6">
+        </div>
+        <button type="submit" class="btn btn-primary w-full mt-2" id="btnSubmit">
+          🌟 Đăng ký miễn phí
+        </button>
+      </form>
+      <div class="auth-footer">
+        Đã có tài khoản? <a href="/pages/login.html">Đăng nhập</a>
+      </div>
+    </div>
+  </div>
+  <script src="/js/api.js"></script>
+  <script>
+    createStars(50);
+    if (getToken()) location.href = '/pages/dashboard.html';
+
+    document.getElementById('registerForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const btn = document.getElementById('btnSubmit');
+      btn.disabled = true; btn.textContent = 'Đang tạo tài khoản...';
+      try {
+        const data = await api.register({
+          email:    document.getElementById('email').value,
+          username: document.getElementById('username').value,
+          password: document.getElementById('password').value,
+        });
+        setToken(data.access_token);
+        setUser({ id: data.user_id, username: data.username, role: data.role });
+        location.href = '/pages/dashboard.html';
+      } catch (err) {
+        showAlert('alertArea', err.message);
+        btn.disabled = false; btn.textContent = '🌟 Đăng ký miễn phí';
+      }
+    });
+  </script>
+</body>
+</html>

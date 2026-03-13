@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - Tư Vấn Tương Lai</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .main { padding: 6rem 0 3rem; }
+    .welcome { margin-bottom: 2.5rem; }
+    .welcome h2 { font-size: 1.8rem; margin-bottom: 0.25rem; }
+    .welcome p  { color: var(--text-muted); }
+    .token-card {
+      background: linear-gradient(135deg, rgba(124,58,237,0.3), rgba(14,165,233,0.2));
+      border: 1px solid var(--primary);
+      border-radius: var(--radius);
+      padding: 2rem;
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 2.5rem; flex-wrap: wrap; gap: 1rem;
+    }
+    .token-count {
+      font-family: 'Cinzel', serif;
+      font-size: 3rem;
+      color: var(--accent);
+      line-height: 1;
+    }
+    .token-count span { font-size: 0.9rem; color: var(--text-muted); font-family: 'Inter',sans-serif; display: block; margin-top: 0.25rem; }
+    .service-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px,1fr)); gap: 1.5rem; margin-bottom: 2.5rem; }
+    .service-btn {
+      display:flex; flex-direction:column; align-items:center;
+      padding:2rem; border-radius:var(--radius); cursor:pointer;
+      border: 1px solid var(--border);
+      background: var(--bg-glass);
+      transition: var(--transition);
+      text-decoration: none; color: var(--text);
+    }
+    .service-btn:hover { border-color:var(--primary-light); transform:translateY(-4px); box-shadow:var(--shadow); color:var(--text); }
+    .service-btn .emoji { font-size:2.75rem; margin-bottom:1rem; }
+    .service-btn h3 { margin-bottom:0.4rem; }
+    .service-btn p  { font-size:0.85rem; color:var(--text-muted); text-align:center; }
+    .service-btn .cost { margin-top:0.75rem; font-size:0.8rem; }
+    .recent-section h3 { margin-bottom:1.25rem; }
+    .reading-item {
+      display:flex; align-items:center; gap:1rem;
+      padding:1rem; border-radius:var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-glass);
+      margin-bottom:0.75rem;
+      transition: var(--transition); cursor:pointer;
+    }
+    .reading-item:hover { border-color:var(--primary-light); }
+    .reading-icon { font-size:1.75rem; width:48px; text-align:center; flex-shrink:0; }
+    .reading-info { flex:1; }
+    .reading-info strong { font-size:0.93rem; }
+    .reading-info p { font-size:0.8rem; color:var(--text-muted); }
+    .reading-meta { text-align:right; font-size:0.8rem; color:var(--text-muted); }
+  </style>
+</head>
+<body>
+  <div class="stars"></div>
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="container navbar-inner">
+      <a href="/" class="navbar-brand">✨ Tư Vấn Tương Lai</a>
+      <div class="navbar-nav">
+        <span class="token-display" id="navTokenBadge">🪙 ...</span>
+        <a href="/pages/profile.html" class="nav-link" id="navUsername">Hồ sơ</a>
+        <a href="/pages/tokens.html" class="nav-link">🪙 Token</a>
+        <button onclick="logout()" class="btn btn-ghost btn-sm">Đăng xuất</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="main">
+    <div class="container">
+      <div class="welcome">
+        <h2>Chào mừng, <span id="usernameDisplay" class="text-primary">...</span> 👋</h2>
+        <p>Hôm nay bạn muốn khám phá điều gì?</p>
+      </div>
+
+      <!-- Token Card -->
+      <div class="token-card animate-fade-up">
+        <div>
+          <div class="token-count" id="tokenBalance">--<span>Token hiện tại</span></div>
+        </div>
+        <div style="text-align:right;display:flex;gap:0.75rem;flex-wrap:wrap;justify-content:flex-end">
+          <a href="/pages/tokens.html" class="btn btn-outline btn-sm">🪙 Lịch sử token</a>
+          <a href="/pages/history.html" class="btn btn-outline btn-sm">📜 Lịch sử xem bài</a>
+        </div>
+      </div>
+
+      <!-- Services -->
+      <h3 class="mb-2">Chọn dịch vụ tư vấn</h3>
+      <div class="service-grid">
+        <a href="/pages/tarot.html" class="service-btn">
+          <span class="emoji animate-float">🃏</span>
+          <h3>Bài Tarot</h3>
+          <p>Rút bài và nhận thông điệp từ vũ trụ</p>
+          <span class="cost badge badge-yellow">5-30 token</span>
+        </a>
+        <a href="/pages/astrology.html" class="service-btn">
+          <span class="emoji animate-float" style="animation-delay:0.3s">⭐</span>
+          <h3>Chiêm Tinh</h3>
+          <p>Dự đoán theo cung hoàng đạo của bạn</p>
+          <span class="cost badge badge-purple">15 token</span>
+        </a>
+        <a href="/pages/numerology.html" class="service-btn">
+          <span class="emoji animate-float" style="animation-delay:0.6s">🔢</span>
+          <h3>Thần Số Học</h3>
+          <p>Giải mã con số vũ trụ của bạn</p>
+          <span class="cost badge badge-green">10 token</span>
+        </a>
+      </div>
+
+      <!-- Recent readings -->
+      <div class="recent-section">
+        <h3>Lịch sử xem gần đây</h3>
+        <div id="recentReadings"><div class="spinner"></div></div>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script>
+    createStars(40);
+    if (!requireAuth()) throw new Error('not authed');
+
+    const user = getUser();
+    if (user) {
+      document.getElementById('usernameDisplay').textContent = user.username;
+      document.getElementById('navUsername').textContent = user.username;
+      if (user.role === 'admin') {
+        // Hiện link admin
+        const nav = document.querySelector('.navbar-nav');
+        nav.insertAdjacentHTML('afterbegin','<a href="/pages/admin.html" class="nav-link text-accent">⚙️ Admin</a>');
+      }
+    }
+
+    function logout() {
+      removeToken();
+      location.href = '/';
+    }
+
+    const TYPE_ICON = { tarot: '🃏', astrology: '⭐', numerology: '🔢' };
+    const TYPE_NAME = { tarot: 'Bài Tarot', astrology: 'Chiêm Tinh', numerology: 'Thần Số Học' };
+
+    async function loadDashboard() {
+      // Load balance
+      try {
+        const bal = await api.tokenBalance();
+        document.getElementById('tokenBalance').innerHTML = `${bal.token_balance.toLocaleString()}<span>Token hiện tại</span>`;
+        updateNavToken(bal.token_balance);
+      } catch {}
+
+      // Load recent readings
+      try {
+        const { items } = await api.readingHistory(1);
+        const container = document.getElementById('recentReadings');
+        if (!items.length) {
+          container.innerHTML = '<p class="text-muted text-center" style="padding:2rem">Chưa có lịch sử xem bài. Bắt đầu khám phá ngay!</p>';
+          return;
+        }
+        container.innerHTML = items.slice(0,5).map(r => `
+          <div class="reading-item" onclick="location.href='/pages/history.html'">
+            <div class="reading-icon">${TYPE_ICON[r.reading_type]||'🔮'}</div>
+            <div class="reading-info">
+              <strong>${TYPE_NAME[r.reading_type]||r.reading_type}</strong>
+              <p>${r.reading_subtype||''} ${r.ai_generated?'· 🤖 AI':'· Tĩnh'}</p>
+            </div>
+            <div class="reading-meta">
+              -${r.tokens_spent} token<br>
+              <span>${new Date(r.created_at).toLocaleDateString('vi-VN')}</span>
+            </div>
+          </div>
+        `).join('');
+      } catch (e) {
+        document.getElementById('recentReadings').innerHTML = '<p class="text-muted">Không thể tải lịch sử.</p>';
+      }
+    }
+
+    loadDashboard();
+  </script>
+</body>
+</html>

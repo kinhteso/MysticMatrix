@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bài Tarot - Tư Vấn Tương Lai</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .main { padding: 6rem 0 3rem; }
+    .draw-section { text-align: center; margin-bottom: 3rem; }
+    .num-btns { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin: 1.5rem 0; }
+    .num-btn { padding: 0.6rem 1.5rem; border-radius: 50px; cursor: pointer; border: 1.5px solid var(--border);
+      background: transparent; color: var(--text); font-size: 0.9rem; transition: var(--transition); }
+    .num-btn.selected, .num-btn:hover { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .cards-row { display: flex; gap: 1.5rem; justify-content: center; flex-wrap: wrap; margin: 2rem 0; min-height: 220px; }
+    .drawn-card {
+      width: 130px; cursor: pointer;
+      background: linear-gradient(135deg, var(--bg-card), #1a1260);
+      border: 1px solid var(--border);
+      border-radius: 12px; padding: 1rem 0.75rem;
+      text-align: center; transition: var(--transition);
+      position: relative; overflow: hidden;
+    }
+    .drawn-card:hover { border-color: var(--primary-light); transform: translateY(-6px); box-shadow: var(--shadow); }
+    .drawn-card.reversed { transform: rotate(180deg); }
+    .drawn-card.reversed:hover { transform: rotate(180deg) translateY(-6px); }
+    .drawn-card .card-emoji { font-size: 2.5rem; margin-bottom: 0.5rem; display: block; }
+    .drawn-card .card-name { font-size: 0.75rem; font-family: 'Cinzel', serif; }
+    .drawn-card .card-badge { position: absolute; top: 6px; right: 6px; font-size: 0.6rem;
+      background: rgba(239,68,68,0.3); padding: 2px 6px; border-radius: 50px; }
+    .detail-panel { max-width: 700px; margin: 0 auto; }
+    .card-meaning {
+      background: var(--bg-glass); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 1.5rem; margin-bottom: 1.25rem;
+    }
+    .card-meaning h4 { margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.5rem; }
+    .card-meaning p { color: var(--text-muted); font-size: 0.92rem; line-height: 1.7; }
+    .ai-box { margin-top: 2rem; }
+    .ai-text { background: rgba(124,58,237,0.08); border: 1px solid var(--primary); border-radius: var(--radius);
+      padding: 1.5rem; white-space: pre-wrap; line-height: 1.8; font-size: 0.93rem; color: var(--text); }
+  </style>
+</head>
+<body>
+  <div class="stars"></div>
+
+  <nav class="navbar">
+    <div class="container navbar-inner">
+      <a href="/" class="navbar-brand">✨ Tư Vấn Tương Lai</a>
+      <div class="navbar-nav">
+        <a href="/pages/dashboard.html" class="nav-link">🏠 Dashboard</a>
+        <span class="token-display" id="navTokenBadge">🪙 ...</span>
+        <button onclick="logout()" class="btn btn-ghost btn-sm">Đăng xuất</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="main">
+    <div class="container">
+      <div class="page-header">
+        <h1>🃏 Bài Tarot</h1>
+        <p>Hãy tập trung vào câu hỏi trong tâm trí và chọn số lá bài muốn rút</p>
+      </div>
+
+      <!-- Draw controls -->
+      <div class="draw-section">
+        <div id="alertArea"></div>
+        <label style="color:var(--text-muted);font-size:0.9rem">Câu hỏi của bạn (tùy chọn)</label>
+        <input type="text" id="question" placeholder="VD: Tình yêu của tôi sẽ ra sao?" style="max-width:500px;margin:0.75rem auto 0;display:block;">
+
+        <div class="num-btns">
+          <button class="num-btn selected" data-num="1" onclick="selectNum(1)">1 Lá (5🪙)</button>
+          <button class="num-btn" data-num="3" onclick="selectNum(3)">3 Lá (10🪙)</button>
+          <button class="num-btn" data-num="10" onclick="selectNum(10)">Celtic Cross 10 Lá (30🪙)</button>
+        </div>
+        <button class="btn btn-primary animate-glow" id="btnDraw" onclick="drawCards()">
+          🔮 Rút bài ngay
+        </button>
+      </div>
+
+      <!-- Cards display -->
+      <div id="cardsRow" class="cards-row"></div>
+
+      <!-- Detail -->
+      <div id="detailPanel" class="detail-panel hidden">
+        <div id="cardMeanings"></div>
+        <div class="ai-box text-center">
+          <button class="btn btn-primary" id="btnAI" onclick="requestAI()">
+            🤖 Nhờ AI phân tích sâu hơn (20🪙)
+          </button>
+          <div id="aiResult" class="mt-3"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script>
+    createStars(40);
+    if (!requireAuth()) throw new Error();
+    loadUserToNav();
+    function logout() { removeToken(); location.href = '/'; }
+
+    let selectedNum = 1;
+    let currentReadingId = null;
+
+    function selectNum(n) {
+      selectedNum = n;
+      document.querySelectorAll('.num-btn').forEach(b => {
+        b.classList.toggle('selected', +b.dataset.num === n);
+      });
+    }
+
+    async function drawCards() {
+      const btn = document.getElementById('btnDraw');
+      btn.disabled = true; btn.textContent = '⏳ Đang rút bài...';
+      document.getElementById('cardsRow').innerHTML = '<div class="spinner"></div>';
+      document.getElementById('detailPanel').classList.add('hidden');
+      try {
+        const res = await api.tarotDraw({
+          num_cards: selectedNum,
+          question: document.getElementById('question').value || null,
+        });
+        currentReadingId = res.id;
+        renderCards(res.result_data.cards);
+        renderMeanings(res.result_data.cards);
+        loadUserToNav();
+      } catch (e) {
+        showAlert('alertArea', e.message);
+        document.getElementById('cardsRow').innerHTML = '';
+      }
+      btn.disabled = false; btn.textContent = '🔮 Rút bài ngay';
+    }
+
+    function renderCards(cards) {
+      const row = document.getElementById('cardsRow');
+      row.innerHTML = cards.map((c,i) => `
+        <div class="drawn-card${c.reversed?' reversed':''}"
+             onclick="scrollToMeaning(${i})"
+             title="${c.reversed?'Ngược':'Thuận'}">
+          ${c.reversed?'<span class="card-badge">Ngược</span>':''}
+          <span class="card-emoji">${c.image_emoji||'🃏'}</span>
+          <div class="card-name">${c.name_vi}</div>
+        </div>
+      `).join('');
+      document.getElementById('detailPanel').classList.remove('hidden');
+    }
+
+    function renderMeanings(cards) {
+      document.getElementById('cardMeanings').innerHTML = cards.map((c,i) => `
+        <div class="card-meaning" id="meaning${i}">
+          <h4>${c.image_emoji||'🃏'} ${c.name_vi}
+            <span class="badge ${c.reversed?'badge-red':'badge-green'}">${c.reversed?'Ngược':'Thuận'}</span>
+          </h4>
+          <p>${c.meaning}</p>
+          ${c.keywords ? `<p class="mt-1" style="font-size:0.8rem;color:var(--primary-light)">🔑 ${c.keywords}</p>` : ''}
+        </div>
+      `).join('');
+      document.getElementById('aiResult').innerHTML = '';
+      document.getElementById('btnAI').disabled = false;
+      document.getElementById('btnAI').textContent = '🤖 Nhờ AI phân tích sâu hơn (20🪙)';
+    }
+
+    function scrollToMeaning(i) {
+      document.getElementById('meaning'+i)?.scrollIntoView({behavior:'smooth', block:'center'});
+    }
+
+    async function requestAI() {
+      if (!currentReadingId) return;
+      const btn = document.getElementById('btnAI');
+      btn.disabled = true; btn.textContent = '⏳ AI đang phân tích...';
+      document.getElementById('aiResult').innerHTML = '<div class="spinner"></div>';
+      try {
+        const q = document.getElementById('question').value;
+        const res = await api.tarotAI(currentReadingId, q);
+        const aiText = res.result_data.ai_interpretation;
+        document.getElementById('aiResult').innerHTML = `<div class="ai-text">${aiText}</div>`;
+        loadUserToNav();
+      } catch (e) {
+        showAlert('alertArea', e.message);
+        document.getElementById('aiResult').innerHTML = '';
+        btn.disabled = false;
+        btn.textContent = '🤖 Nhờ AI phân tích sâu hơn (20🪙)';
+      }
+    }
+  </script>
+</body>
+</html>
